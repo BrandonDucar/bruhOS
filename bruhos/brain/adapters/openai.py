@@ -101,6 +101,8 @@ class OpenAICompatPlanner(Planner):
         if not isinstance(msg, dict) or "content" not in msg:
             raise ValueError("brain response missing choices[0].message.content")
         content = msg["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError(f"brain response content must be a non-empty string, got {type(content).__name__}")
         return parse_plan(content)
 
     def plan(self, instruction: str, obs: Observation, catalog: list[dict[str, Any]]) -> list[SkillCall]:
