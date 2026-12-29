@@ -29,6 +29,16 @@ def test_coincident_object_at_30deg_passes_both_fov_and_grab_cone():
     assert w.holding is not None and w.holding.name == "red_block"
 
 
+def test_near_coincident_object_within_float_residue_has_zero_bearing():
+    """Accumulated motion can leave an object ~1e-12 m off the robot's
+    position; exact `dist == 0.0` misses that and atan2 returns an
+    arbitrary bearing for a coincident object."""
+    w = World(objects=[WorldObject("block", "red", 0.5 + 1e-12, 0.5)], x=0.5, y=0.5, heading_deg=30.0)
+    dist, bearing = w.relative(w.objects[0])
+    assert dist == 0.0
+    assert bearing == 0.0
+
+
 if __name__ == "__main__":
     test_coincident_object_has_zero_bearing_and_is_observable_and_grabbable()
     test_coincident_object_at_30deg_passes_both_fov_and_grab_cone()
