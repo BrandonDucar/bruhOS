@@ -40,6 +40,43 @@ def test_parse_plan_keeps_fence_like_lines_inside_string_values():
     assert plan[0].args["text"] == text
 
 
+def test_parse_plan_handles_crlf_fences():
+    plan_json = '{"plan": [{"skill": "wave", "args": {}}]}'
+    samples = [
+        # Windows line endings: the fence patterns required a bare \n
+        # after the tag, so a closed CRLF block fell through to the
+        # opening-strip candidate and died on the trailing fence with
+        # "JSONDecodeError: Extra data".
+        f'```json\r\n{plan_json}\r\n```',
+        f'```json\r\n{plan_json}\r\n```\r\n',
+        f'```JSON\r\n{plan_json}\r\n```',
+        f'Here is the plan:\r\n```json\r\n{plan_json}\r\n```',
+        f'```json\r\n{plan_json}',
+    ]
+    for s in samples:
+        plan = parse_plan(s)
+        assert len(plan) == 1 and plan[0].skill == "wave", f"failed on {s!r}: {plan!r}"
+    # Bytes input with CRLF takes the same path.
+    plan = parse_plan(f'```json\r\n{plan_json}\r\n```'.encode())
+    assert len(plan) == 1 and plan[0].skill == "wave"
+
+
+def test_parse_plan_handles_payload_on_fence_line():
+    plan_json = '{"plan": [{"skill": "wave", "args": {}}]}'
+    samples = [
+        # Payload starting on the opening fence line: the patterns
+        # required a newline after the tag, so these also died with
+        # "Extra data" on the leftover closing fence.
+        f'```json {plan_json}\n```',
+        f'```json {plan_json} ```',
+        f'```json{plan_json}```',
+        f'```json {plan_json}```',
+    ]
+    for s in samples:
+        plan = parse_plan(s)
+        assert len(plan) == 1 and plan[0].skill == "wave", f"failed on {s!r}: {plan!r}"
+
+
 if __name__ == "__main__":
     test_parse_plan_strips_uppercase_json_and_whitespace_padded_fences()
     print("B5_TEST_PASS")

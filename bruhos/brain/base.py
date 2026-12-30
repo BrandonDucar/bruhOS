@@ -43,9 +43,9 @@ def guard_no_joint_actions(raw: Any) -> None:
         raise IntegrationError("brain returned a continuous action chunk; bruhOS only executes whitelisted skills")
 
 
-_FENCE_OPEN = re.compile(r"\A\s*```[a-zA-Z0-9]*[ \t]*\n?")
-_FENCED_WHOLE = re.compile(r"\A\s*```[a-zA-Z0-9]*[ \t]*\n(.*)```\s*\Z", re.DOTALL)
-_FENCED_ANY = re.compile(r"```[a-zA-Z0-9]*[ \t]*\n(.*?)```", re.DOTALL)
+_FENCE_OPEN = re.compile(r"\A\s*```[a-zA-Z0-9]*[ \t]*(?:\r\n|\r|\n)?")
+_FENCED_WHOLE = re.compile(r"\A\s*```[a-zA-Z0-9]*[ \t]*(?:\r\n|\r|\n)?(.*)```\s*\Z", re.DOTALL)
+_FENCED_ANY = re.compile(r"```[a-zA-Z0-9]*[ \t]*(?:\r\n|\r|\n)?(.*?)```", re.DOTALL)
 
 
 def _json_candidates(text: str) -> list[str]:
@@ -57,7 +57,9 @@ def _json_candidates(text: str) -> list[str]:
     and failed on a preamble before the fence. Candidates: the whole
     text as one fenced block (greedy, so ``` lines inside string values
     survive), a fenced block after a preamble, an unclosed fence with
-    its opening line stripped, and the bare text.
+    its opening line stripped, and the bare text. The line break after
+    the opening fence is optional and may be LF, CRLF, or CR, so a
+    payload that starts on the fence line itself still extracts.
     """
     out: list[str] = []
 
